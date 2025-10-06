@@ -12,8 +12,8 @@ import os
 import time
 
 # Configura tus credenciales de Supabase
-SUPABASE_URL = "https://uezdldbsxoqzwpbslhob.supabase.co"
-SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVlemRsZGJzeG9xendwYnNsaG9iIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc0ODIwMzI1NywiZXhwIjoyMDYzNzc5MjU3fQ.vD-ByIgei8Gnw_FSptAAw-zFFy7anDLA3YsvL2k_g1Y"  # Sustituye por tu clave service_role si es backend
+SUPABASE_URL = "https://bepfrkmsoqnjbbsrqcwc.supabase.co"
+SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJlcGZya21zb3FuamJic3JxY3djIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc1OTcyMTYxMywiZXhwIjoyMDc1Mjk3NjEzfQ.-6y68ANvS7UfRUZxZFcwOyI8XVZ9dSzVUfA9qmwh-Vg"  # Sustituye por tu clave service_role si es backend
 SUPABASE_BUCKET = "imagenes"
 
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
