@@ -1,28 +1,30 @@
 FROM python:3.10-slim
 
-# Instala dependencias del sistema necesarias para OpenCV y Mediapipe
+# Dependencias necesarias para OpenCV y Mediapipe en Debian Trixie
 RUN apt-get update && apt-get install -y \
     libglib2.0-0 \
     libsm6 \
     libxrender1 \
     libxext6 \
-    libgl1-mesa-glx \
+    libgl1 \
+    ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
-# Crea directorio de trabajo
+# Directorio de trabajo
 WORKDIR /app
 
-# Copia archivos del proyecto
+# Copiar archivos
 COPY . /app
 
+# Evita buffering para logs
 ENV PYTHONUNBUFFERED=1
 
-# Instala dependencias de Python
+# Instalar dependencias de Python
 RUN pip install --upgrade pip
 RUN pip install -r requirements.txt
 
-# Expone el puerto 8080
+# Exponer puerto
 EXPOSE 8080
 
-# Comando para ejecutar tu app con gunicorn
+# Comando de inicio
 CMD ["gunicorn", "--bind", "0.0.0.0:8080", "app:app"]
