@@ -15,6 +15,8 @@ WORKDIR /app
 # Copia archivos del proyecto
 COPY . /app
 
+ENV PYTHONUNBUFFERED=1
+
 # Instala dependencias de Python
 RUN pip install --upgrade pip
 RUN pip install -r requirements.txt

@@ -11,22 +11,34 @@ from supabase import create_client, Client
 import os
 import time
 
-# Configura tus credenciales de Supabase
-SUPABASE_URL = "https://bepfrkmsoqnjbbsrqcwc.supabase.co"
-SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJlcGZya21zb3FuamJic3JxY3djIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc1OTcyMTYxMywiZXhwIjoyMDc1Mjk3NjEzfQ.-6y68ANvS7UfRUZxZFcwOyI8XVZ9dSzVUfA9qmwh-Vg"  # Sustituye por tu clave service_role si es backend
+# =============================
+#  Variables de entorno (Koyeb)
+# =============================
+SUPABASE_URL = os.getenv("SUPABASE_URL")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 SUPABASE_BUCKET = "imagenes"
+
+if not SUPABASE_URL or not SUPABASE_KEY:
+    raise ValueError("❌ ERROR: Variables SUPABASE_URL o SUPABASE_KEY no están configuradas.")
 
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
-# Inicializa Flask y modelos
+# ==============================
+# Inicialización de Flask
+# ==============================
 app = Flask(__name__)
 modelo = joblib.load("modelo_somatotipos_v2.pkl")
 
 mp_pose = mp.solutions.pose
 pose = mp_pose.Pose(static_image_mode=True)
 
+
+# ===================================
+# Funciones auxiliares internas
+# ===================================
 def distancia(p1, p2):
     return ((p1.x - p2.x) ** 2 + (p1.y - p2.y) ** 2) ** 0.5
+
 
 def calcular_proporciones(landmarks):
     altura = distancia(landmarks[0], landmarks[32])
@@ -57,15 +69,28 @@ def calcular_proporciones(landmarks):
         "hombro_torso_ratio": hombros / torso if torso != 0 else 0
     }
 
+
+# ==============================
+#   Health-check (necesario)
+# ==============================
+@app.route("/", methods=["GET"])
+def home():
+    return jsonify({"status": "running"}), 200
+
+
+# ==============================
+#   Endpoint principal
+# ==============================
 @app.route('/predict', methods=['POST'])
 def predict():
     try:
-        tiempo_inicio = time.time()  # ⏱️ Inicia el contador
+        tiempo_inicio = time.time()
 
         data = request.get_json()
         image_data = data["image"]
         sexo = data.get("sex", "Desconocido")
 
+        # Decodificar imagen
         decoded_data = base64.b64decode(image_data)
         np_arr = np.frombuffer(decoded_data, np.uint8)
         img = cv2.imdecode(np_arr, cv2.IMREAD_COLOR)
@@ -78,12 +103,14 @@ def predict():
 
         proporciones = calcular_proporciones(result.pose_landmarks.landmark)
         df = pd.DataFrame([proporciones])
+
         pred = modelo.predict(df)[0]
         proba = modelo.predict_proba(df).max()
 
         tiempo_fin = time.time()
-        tiempo_procesamiento = tiempo_fin - tiempo_inicio  # Tiempo en segundos
+        tiempo_procesamiento = tiempo_fin - tiempo_inicio
 
+        # Guardar imagen temporal
         nombre_imagen = f"{datetime.now().strftime('%Y%m%d_%H%M%S')}.jpg"
         with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as temp_img:
             cv2.imwrite(temp_img.name, img)
@@ -96,7 +123,7 @@ def predict():
 
         imagen_url = f"{SUPABASE_URL}/storage/v1/object/{SUPABASE_BUCKET}/{nombre_imagen}"
 
-        #Insertar todos los datos
+        # Insertar registros
         supabase.table("registros").insert({
             "sex": sexo,
             "label": pred,
@@ -108,10 +135,18 @@ def predict():
             "pierna_altura_ratio": proporciones["pierna_altura_ratio"],
             "hombro_torso_ratio": proporciones["hombro_torso_ratio"],
             "imagen": imagen_url,
-            "tiempo_procesamiento": round(tiempo_procesamiento, 4)  #Ejemplo: 0.5231 segundos
+            "tiempo_procesamiento": round(tiempo_procesamiento, 4)
         }).execute()
 
         return jsonify({"somatotipo": pred})
 
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+
+
+
+# ==============================
+#   Ejecución local (opcional)
+# ==============================
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=8080)
